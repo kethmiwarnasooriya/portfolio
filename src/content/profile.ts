@@ -27,13 +27,6 @@ export const profile = {
     'Android & Mobile Development',
   ],
 
-  image: {
-    src: '/images/kethmi.webp',
-    alt: 'Portrait of Kethmi Warnasooriya',
-    width: 1024,
-    height: 1536,
-  },
-
   about: {
     /** Your introduction in your own words: 2–3 short paragraphs. */
     paragraphs: [

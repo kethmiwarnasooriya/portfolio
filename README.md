@@ -2,7 +2,7 @@
 
 *Code with curiosity. Build with purpose.*
 
-React + TypeScript + Vite. No backend.
+React + TypeScript + Vite, served by a Cloudflare Worker.
 
 ## Run it
 
@@ -25,15 +25,20 @@ All text lives in `src/content/`, so you never need to edit the components. Empt
 | Certifications (images → `public/images/certificates/`, PDFs → `public/certificates/`) | `src/content/certifications.ts` |
 | Email, phone, LinkedIn, GitHub, CV file, experience | `src/content/contact.ts` |
 | CV PDF | `public/resume.pdf` |
-| Photo | `public/images/kethmi.webp` |
 
-## Contact form (free)
+## Contact form
 
-1. Create a free form at [formspree.io](https://formspree.io) and copy its endpoint URL.
-2. Copy `.env.example` to `.env` and set `VITE_CONTACT_ENDPOINT=<your URL>`.
+The form posts to `/api/contact`, handled by the Cloudflare Worker in `worker/contact.js`, which emails the message through [Resend](https://resend.com). Set its two secrets once:
 
-If no endpoint is set, the form opens the visitor's email app addressed to the email in `contact.ts`.
+```bash
+npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put CONTACT_TO_EMAIL
+```
 
-## Deploy (free)
+For local testing, copy `.dev.vars.example` to `.dev.vars` (git-ignored), then run `npm run build` and `npx wrangler dev`.
 
-Push the repository to GitHub and import it into Vercel or Netlify. Use build command `npm run build` and output folder `dist`. Add `VITE_CONTACT_ENDPOINT` as an environment variable there.
+## Deploy
+
+```bash
+npm run deploy    # builds and deploys to Cloudflare Workers
+```

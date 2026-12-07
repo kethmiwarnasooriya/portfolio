@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local testing with `npx wrangler dev` (.dev.vars is git-ignored).
+# In production, set these with `npx wrangler secret put <NAME>` instead.
+RESEND_API_KEY=
+CONTACT_TO_EMAIL=

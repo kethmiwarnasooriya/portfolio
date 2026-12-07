@@ -8,7 +8,8 @@ type Fields = { name: string; email: string; subject: string; message: string };
 type Errors = Partial<Record<keyof Fields, string>>;
 type Status = { kind: 'idle' | 'sending' | 'success' | 'error'; message?: string };
 
-const ENDPOINT = import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined;
+/** The site's own Worker (worker/contact.js) emails messages through Resend. */
+const ENDPOINT = (import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined) || '/api/contact';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function validate(f: Fields): Errors {
@@ -25,6 +26,8 @@ export function Contact() {
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState<Partial<Record<keyof Fields, boolean>>>({});
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  /** Honeypot: hidden from people, so only bots fill it in. */
+  const [website, setWebsite] = useState('');
 
   const update = (k: keyof Fields) => (e: { target: { value: string } }) => {
     const next = { ...fields, [k]: e.target.value };
@@ -47,32 +50,25 @@ export function Contact() {
       return;
     }
 
-    if (ENDPOINT) {
-      setStatus({ kind: 'sending' });
-      try {
-        const res = await fetch(ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(fields),
-        });
-        if (!res.ok) throw new Error(String(res.status));
-        setStatus({ kind: 'success', message: "Thank you! Your message has been sent. I'll get back to you soon." });
-        setFields({ name: '', email: '', subject: '', message: '' });
-        setTouched({});
-      } catch {
-        setStatus({ kind: 'error', message: 'Something went wrong while sending. Please try again, or reach me through the links on this page.' });
+    setStatus({ kind: 'sending' });
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ ...fields, website }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        const fallback = contact.email ? ` You can also email me at ${contact.email}.` : '';
+        setStatus({ kind: 'error', message: (data?.error || 'Something went wrong while sending. Please try again.') + fallback });
+        return;
       }
-      return;
+      setStatus({ kind: 'success', message: "Thank you! Your message has been sent. I'll get back to you soon." });
+      setFields({ name: '', email: '', subject: '', message: '' });
+      setTouched({});
+    } catch {
+      setStatus({ kind: 'error', message: 'Could not reach the server. Please check your connection, or reach me through the links on this page.' });
     }
-
-    if (contact.email) {
-      const body = `${fields.message}\n\n— ${fields.name} (${fields.email})`;
-      window.location.href = `mailto:${contact.email}?subject=${encodeURIComponent(fields.subject)}&body=${encodeURIComponent(body)}`;
-      setStatus({ kind: 'success', message: 'Your email app should open with the message ready to send.' });
-      return;
-    }
-
-    setStatus({ kind: 'error', message: "The contact form isn't connected yet. Please use one of the links on this page for now." });
   }
 
   const field = (k: keyof Fields, label: string, type = 'text', extra: Record<string, unknown> = {}) => {
@@ -148,6 +144,10 @@ export function Contact() {
             {field('email', 'Email', 'email', { autoComplete: 'email' })}
             {field('subject', 'Subject')}
             {field('message', 'Message', 'textarea', { rows: 5 })}
+            <div className="hp-field" aria-hidden="true">
+              <label htmlFor="cf-website">Website</label>
+              <input id="cf-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </div>
             <div className="contact-form__foot">
               <p id="cf-status" className={`form-status form-status--${status.kind}`} role="status" aria-live="polite">
                 {status.kind === 'success' && <Icon name="check" size={16} />}

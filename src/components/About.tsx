@@ -10,29 +10,23 @@ export function About() {
   return (
     <section id="about" className="section about" aria-labelledby="about-title">
       <div className="container about__grid">
-        <Reveal className="about__portrait">
-          <div className="portrait-frame">
-            <img src={profile.image.src} alt="" loading="lazy" decoding="async" width={profile.image.width} height={profile.image.height} />
-          </div>
+        <Reveal className="about__intro">
+          <SectionHeading
+            index="02"
+            label="About"
+            title={
+              <span id="about-title">
+                Hello, I'm {profile.firstName}.<br />
+                <span className="grad-text">I build to understand.</span>
+              </span>
+            }
+          />
           <p className="about__caption mono">
             <Icon name="cap" size={16} /> {profile.university}
           </p>
         </Reveal>
 
         <div className="about__body">
-          <Reveal>
-            <SectionHeading
-              index="02"
-              label="About"
-              title={
-                <span id="about-title">
-                  Hello, I'm {profile.firstName}.<br />
-                  <span className="grad-text">I build to understand.</span>
-                </span>
-              }
-            />
-          </Reveal>
-
           <Reveal delay={80} className="about__text">
             {about.paragraphs.length ? (
               about.paragraphs.map((p, i) => <p key={i}>{p}</p>)

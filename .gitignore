@@ -11,3 +11,8 @@ design/
 # generated at build time for the Worker
 worker/video-sizes.json
 .wrangler/
+
+# local Worker secrets (wrangler dev)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

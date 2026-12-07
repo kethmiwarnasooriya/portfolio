@@ -1,17 +1,22 @@
 /**
  * Cloudflare Worker in front of the static site.
- * Only /videos/* reaches this script (see wrangler.jsonc). It adds HTTP range
- * support, which Safari on iPhone/iPad needs to play MP4s and which lets every
- * browser seek without downloading the whole file.
+ * Only /videos/* and /api/* reach this script (see wrangler.jsonc).
  *
- * The asset store does not report file sizes, so they are recorded at build time
- * by scripts/video-sizes.mjs.
+ * /videos/*     adds HTTP range support, which Safari on iPhone/iPad needs to play
+ *               MP4s and which lets every browser seek without downloading the whole
+ *               file. The asset store does not report file sizes, so they are
+ *               recorded at build time by scripts/video-sizes.mjs.
+ * /api/contact  receives the contact form and emails it through Resend.
  */
 import sizes from './video-sizes.json';
+import { handleContact } from './contact.js';
 
 export default {
   async fetch(request, env) {
     const path = decodeURIComponent(new URL(request.url).pathname);
+    if (path === '/api/contact') return handleContact(request, env);
+    if (path.startsWith('/api/')) return new Response('Not found', { status: 404 });
+
     const size = sizes[path];
     if (size === undefined) return new Response('Not found', { status: 404 });
 
